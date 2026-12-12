@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { History, LogOut, Plus, Trash2 } from "lucide-react";
 import { AddaLogo } from "@/components/AddaLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -18,13 +19,17 @@ interface ChatSidebarProps {
   onLogout: () => void;
 }
 
+type ChatGroup = { label: string; items: Chat[] };
+
 /** আজ / গতকাল / এর আগে ভাগ করা */
-function groupChats(chats: Chat[]) {
-  const startOfToday = new Date();
+function groupChats(chats: Chat[], now: Date): ChatGroup[] {
+  if (chats.length === 0) return [];
+
+  const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
   const dayMs = 86_400_000;
 
-  const groups: { label: string; items: Chat[] }[] = [
+  const groups: ChatGroup[] = [
     { label: "আজ", items: [] },
     { label: "গতকাল", items: [] },
     { label: "এর আগে", items: [] },
@@ -58,7 +63,12 @@ export function ChatSidebar({
   onClose,
   onLogout,
 }: ChatSidebarProps) {
-  const groups = groupChats(chats);
+  // null = এখনো client-এ হিসাব হয়নি (build/prerender-এর সময় এটাই থাকে)
+  const [groups, setGroups] = useState<ChatGroup[] | null>(null);
+
+  useEffect(() => {
+    setGroups(groupChats(chats, new Date()));
+  }, [chats]);
 
   return (
     <>
@@ -119,7 +129,7 @@ export function ChatSidebar({
           </div>
 
           <div className="mt-2 flex-1 overflow-y-auto px-2 pb-2">
-            {groups.length === 0 ? (
+            {groups === null ? null : groups.length === 0 ? (
               <p className="px-3 py-8 text-center text-xs text-slate-400 dark:text-slate-600">
                 এখনো কোনো চ্যাট নেই
               </p>
